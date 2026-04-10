@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#1e40af" />
+  <title>KY日報入力</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="KY日報" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --blue: #1d4ed8; --green: #059669; --amber: #d97706; --red: #dc2626;
+      --slate-50: #f8fafc; --slate-100: #f1f5f9; --slate-200: #e2e8f0;
+      --slate-400: #94a3b8; --slate-700: #334155; --slate-800: #1e293b;
+    }
+    html { font-size: 16px; }
+    body {
+      font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+      background: var(--slate-50); color: var(--slate-800);
+      min-height: 100vh; -webkit-text-size-adjust: 100%;
+    }
+    ::-webkit-scrollbar { display: none; }
+    button, input, select, textarea { min-height: 44px; font-size: 16px; font-family: inherit; }
+    .app { max-width: 540px; margin: 0 auto; padding: 12px 12px 100px; }
+    .header {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--blue); color: white;
+      padding: 14px 16px; border-radius: 16px; margin-bottom: 12px;
+      box-shadow: 0 4px 12px rgba(29,78,216,0.3);
+    }
+    .header-title { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 900; }
+    .header-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .icon-btn {
+      background: rgba(255,255,255,0.15); border: none; color: white;
+      width: 40px; height: 40px; border-radius: 10px; cursor: pointer; font-size: 18px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .csv-btn {
+      background: var(--green); border: none; color: white;
+      padding: 0 14px; height: 40px; border-radius: 10px;
+      cursor: pointer; font-weight: 700; font-size: 14px;
+      display: flex; align-items: center; gap: 5px; white-space: nowrap;
+    }
+    .card {
+      background: white; border-radius: 16px; padding: 16px; margin-bottom: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06); border: 1px solid var(--slate-200);
+    }
+    .card-title {
+      font-size: 13px; font-weight: 800; color: var(--slate-700);
+      display: flex; align-items: center; gap: 6px;
+      margin-bottom: 14px; padding-bottom: 10px; border-bottom: 2px solid var(--slate-100);
+    }
+    label.field-label {
+      display: block; font-size: 11px; font-weight: 700; color: var(--slate-400);
+      text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; margin-left: 2px;
+    }
+    .field-group { margin-bottom: 14px; }
+    .input, .textarea {
+      width: 100%; background: var(--slate-50); border: 1.5px solid var(--slate-200);
+      border-radius: 10px; padding: 10px 12px; font-size: 16px; color: var(--slate-800);
+      outline: none; -webkit-appearance: none;
+    }
+    .input:focus, .textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(29,78,216,0.1); }
+    .textarea { resize: none; min-height: 72px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .risk-card {
+      background: var(--slate-50); border: 1.5px solid var(--slate-200);
+      border-radius: 12px; padding: 12px; margin-bottom: 12px;
+    }
+    .risk-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .risk-num { font-size: 11px; font-weight: 800; color: var(--slate-400); }
+    .example-select {
+      border: 1.5px solid var(--slate-200); border-radius: 8px; padding: 6px 28px 6px 10px;
+      font-size: 13px; background: white; color: var(--slate-700); min-height: 36px;
+      max-width: 200px; -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 8px center;
+    }
+    .risk-input {
+      width: 100%; border: 1.5px solid var(--slate-200); border-radius: 8px;
+      padding: 10px 12px; font-size: 15px; background: white; outline: none; margin-bottom: 8px;
+    }
+    .risk-action-input {
+      width: 100%; border: 1.5px solid #bfdbfe; border-radius: 8px;
+      padding: 10px 12px; font-size: 15px; background: #eff6ff;
+      outline: none; font-weight: 600; color: #1e40af;
+    }
+    .risk-footer { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+    .risk-selector { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+    .risk-selector select {
+      border: 1.5px solid var(--slate-200); border-radius: 6px;
+      padding: 4px 8px; font-size: 15px; min-height: 36px; background: white; -webkit-appearance: none;
+    }
+    .score-badge {
+      margin-left: auto; background: var(--blue); color: white;
+      width: 32px; height: 32px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 800; flex-shrink: 0;
+    }
+    .score-badge.high { background: var(--red); }
+    .score-badge.mid { background: var(--amber); }
+    .worker-item {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--slate-50); border: 1.5px solid var(--slate-100);
+      border-radius: 10px; padding: 8px 10px; margin-bottom: 8px;
+    }
+    .worker-num { font-size: 11px; font-weight: 700; color: var(--slate-400); width: 16px; flex-shrink: 0; }
+    .worker-input {
+      flex: 1; border: 1.5px solid var(--slate-200); border-radius: 8px;
+      padding: 8px 10px; font-size: 15px; background: white; outline: none; min-width: 0;
+    }
+    .cond-btns { display: flex; gap: 4px; flex-shrink: 0; }
+    .cond-btn {
+      width: 36px; height: 36px; border-radius: 8px; border: 1.5px solid var(--slate-200);
+      font-size: 14px; font-weight: 700; cursor: pointer; background: white; color: var(--slate-400);
+    }
+    .cond-btn.active-good { background: var(--green); color: white; border-color: var(--green); }
+    .cond-btn.active-mid  { background: var(--amber); color: white; border-color: var(--amber); }
+    .cond-btn.active-bad  { background: var(--red);   color: white; border-color: var(--red); }
+    .footer-info { text-align: center; font-size: 11px; color: var(--slate-400); padding: 8px 0; }
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100;
+      display: flex; align-items: flex-end; backdrop-filter: blur(2px);
+    }
+    .modal-sheet {
+      background: white; border-radius: 20px 20px 0 0;
+      width: 100%; max-height: 90vh; overflow-y: auto; padding: 0 0 40px;
+    }
+    .modal-handle { width: 40px; height: 4px; background: var(--slate-200); border-radius: 2px; margin: 12px auto 0; }
+    .modal-header {
+      position: sticky; top: 0; background: white;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 16px; border-bottom: 1.5px solid var(--slate-100); z-index: 10;
+    }
+    .modal-title { font-size: 16px; font-weight: 800; }
+    .modal-close {
+      width: 36px; height: 36px; border-radius: 50%; border: none;
+      background: var(--slate-100); font-size: 18px; cursor: pointer;
+    }
+    .modal-body { padding: 16px; }
+    .modal-section-title {
+      font-size: 13px; font-weight: 800; color: var(--slate-700);
+      border-left: 3px solid var(--blue); padding-left: 8px;
+      margin-bottom: 10px; margin-top: 20px;
+    }
+    .modal-input {
+      width: 100%; border: 1.5px solid var(--slate-200); border-radius: 8px;
+      padding: 8px 10px; font-size: 15px; background: var(--slate-50); outline: none; margin-bottom: 6px;
+    }
+    .modal-row { display: flex; gap: 6px; margin-bottom: 6px; }
+    .modal-del-btn {
+      width: 36px; height: 36px; border-radius: 8px; border: none;
+      background: #fee2e2; color: var(--red); font-size: 16px; cursor: pointer; flex-shrink: 0;
+    }
+    .modal-add-btn {
+      border: none; background: none; font-size: 13px; font-weight: 700;
+      padding: 6px 0; cursor: pointer; display: flex; align-items: center; gap: 4px;
+    }
+    .modal-example-card {
+      border: 1.5px solid var(--slate-200); border-radius: 10px; padding: 10px;
+      background: var(--slate-50); margin-bottom: 10px; position: relative;
+    }
+    .modal-save-btn {
+      width: calc(100% - 32px); margin: 16px; background: var(--slate-800); color: white;
+      border: none; border-radius: 12px; padding: 14px; font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+const DEFAULT_SITES = [
+  "地すべり対策　福光２期地区　脇又排土工事",
+  "地すべり対策　福光２期地区　下土山排土工事",
+  "６災６０１６ほか 南蟹谷地域農地災害復旧その１工事"
+];
+
+const DEFAULT_WORKERS = [
+  "前寺 基安","前寺 教雄","奥村 敏正","島木 聡","溝口 尚史",
+  "風折 民夫","荒山 誠","山崎 徳朗","中野 定明","杉浦 良久","荒井 謙輔"
+];
+
+const DEFAULT_EXAMPLES = [
+  { label:"重機（接触）",  factor:"旋回中のバックホウとダンプが接触する",                 action:"合図の徹底と作業半径内への立入禁止措置",                       p:"△",s:"×" },
+  { label:"重機（挟まれ）",factor:"後退する重機と障害物の間に作業員が挟まれる",             action:"誘導員の配置と後方確認の徹底",                                 p:"△",s:"×" },
+  { label:"重機（転倒）",  factor:"軟弱地盤での作業中に重機がバランスを崩して転倒する",     action:"敷鉄板による地盤の養生と作業床の平坦性確保",                   p:"△",s:"×" },
+  { label:"重機（架空線）",factor:"重機のアームが上空の電線に接触し感電する",               action:"上空障害物の確認と離隔距離の保持、誘導員の配置",                p:"△",s:"×" },
+  { label:"重機（落下）",  factor:"吊り荷作業中にアタッチメントから荷が落下する",           action:"用途外使用の禁止、適切な吊り具の使用と玉掛け資格者による作業", p:"△",s:"×" },
+  { label:"高所（転落）",  factor:"足場や脚立からの作業中にバランスを崩し墜落する",         action:"親綱の設置、安全帯の完全使用、足場の点検",                     p:"△",s:"×" },
+  { label:"飛来・落下",    factor:"上部での作業中に工具や資材が落下し下方の作業員に当たる", action:"上下同時作業の原則禁止、立入禁止区域の明示",                   p:"△",s:"△" },
+  { label:"土砂崩壊",      factor:"掘削作業中、法面が崩壊し生き埋めになる",                 action:"土留め支保工の設置、法肩への荷重禁止と監視員の配置",           p:"△",s:"×" },
+  { label:"埋設物損傷",    factor:"掘削中に地中埋設物（ガス・水道・電気）を破損させる",     action:"事前調査・試掘の実施と手掘りによる確認",                       p:"△",s:"△" },
+  { label:"感電（工具）",  factor:"漏電した電動工具を使用中に感電する",                     action:"使用前点検の徹底、漏電遮断器付きコードリールの使用",           p:"△",s:"×" },
+  { label:"草刈・伐採",    factor:"刈払機のキックバックや跳ね返った石が当たる",             action:"保護メガネ・防護服の着用と周囲15m以内の立入禁止",             p:"△",s:"△" },
+  { label:"ハチ刺され",    factor:"草刈りや伐採中にスズメバチの巣を刺激し刺される",         action:"作業前の巣の有無確認とポイズンリムーバーの携行",               p:"△",s:"△" },
+  { label:"熱中症",        factor:"炎天下での連続作業により脱水症状や熱中症を発症する",     action:"こまめな水分・塩分補給と日陰での定期的な休憩",                 p:"△",s:"△" },
+  { label:"交通事故",      factor:"路上作業中、一般車両が作業帯に突っ込んでくる",           action:"適切な交通規制の実施、誘導員の配置と目立つ服装の着用",         p:"○",s:"×" },
+  { label:"転倒（滑り）",  factor:"現場内の資材につまずくまたは雨で滑って転倒する",         action:"4S（整理・整頓・清掃・清潔）の徹底と安全通路の確保",           p:"△",s:"△" }
+];
+
+const todayStr = () => {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+};
+
+const calcScore = (p, s) => {
+  const v = { "○":1, "△":2, "×":3 };
+  const a = v[p], b = v[s];
+  if (a===3 && b===3) return 5;
+  if ((a===3&&b===2)||(a===2&&b===3)) return 4;
+  if ((a===2&&b===2)||(a===3&&b===1)||(a===1&&b===3)) return 3;
+  if ((a===2&&b===1)||(a===1&&b===2)) return 2;
+  return 1;
+};
+
+const scoreClass = s => s >= 4 ? "high" : s >= 3 ? "mid" : "";
+
+const newForm = () => ({
+  projectName:"", companyName:"土山建設株式会社", leaderName:"",
+  date: todayStr(), participantsCount:1, workContent:"",
+  risks:[
+    {id:1,factor:"",action:"",p:"△",s:"△",score:3},
+    {id:2,factor:"",action:"",p:"△",s:"△",score:3},
+    {id:3,factor:"",action:"",p:"△",s:"△",score:3}
+  ],
+  workers: Array(11).fill(null).map(() => ({name:"",condition:"○"}))
+});
+
+const newMaster = () => ({sites:DEFAULT_SITES, workers:DEFAULT_WORKERS, examples:DEFAULT_EXAMPLES});
+
+function App() {
+  const [form, setForm] = useState(newForm);
+  const [master, setMaster] = useState(newMaster);
+  const [showSettings, setShowSettings] = useState(false);
+
+  useEffect(() => {
+    try {
+      const sf = localStorage.getItem("ky_form_v2");
+      const sm = localStorage.getItem("ky_master_v2");
+      if (sf) { const p = JSON.parse(sf); p.date = todayStr(); setForm(p); }
+      if (sm) {
+        const pm = JSON.parse(sm);
+        if (!pm.examples||pm.examples.length<10) pm.examples=DEFAULT_EXAMPLES;
+        pm.workers = DEFAULT_WORKERS;
+        setMaster(pm);
+      }
+    } catch(e) {}
+  }, []);
+
+  useEffect(() => { try { localStorage.setItem("ky_form_v2", JSON.stringify(form)); } catch(e) {} }, [form]);
+  useEffect(() => { try { localStorage.setItem("ky_master_v2", JSON.stringify(master)); } catch(e) {} }, [master]);
+
+  const updateRisk = (id, fields) => {
+    setForm(prev => ({
+      ...prev,
+      risks: prev.risks.map(r => {
+        if (r.id !== id) return r;
+        const u = {...r, ...fields};
+        u.score = calcScore(u.p, u.s);
+        return u;
+      })
+    }));
+  };
+
+  const updateWorker = (idx, key, val) => {
+    const nw = form.workers.map((w,i) => i===idx ? {...w,[key]:val} : w);
+    setForm(prev => ({...prev, workers:nw, participantsCount:nw.filter(w=>w.name.trim()).length}));
+  };
+
+  const exportCSV = () => {
+    const rows = [
+      ["項目","内容"],
+      ["工事名",form.projectName],["会社名",form.companyName],
+      ["リーダー",form.leaderName],["日付",form.date],
+      ["参加人数",form.participantsCount],["作業内容",form.workContent]
+    ];
+    form.risks.filter(r => r.factor.trim() || r.action.trim()).forEach((r,i) => {
+      rows.push([`リスク${i+1}_要因`,r.factor],[`リスク${i+1}_対策`,r.action],
+        [`リスク${i+1}_可能性`,r.p],[`リスク${i+1}_重大性`,r.s],[`リスク${i+1}_評価`,r.score]);
+    });
+    form.workers.forEach((w,i) => {
+      if (w.name) rows.push([`作業員${i+1}_氏名`,w.name],[`作業員${i+1}_体調`,w.condition]);
+    });
+    const csv = "\uFEFF" + rows.map(r => r.map(c => `"${(c||"").toString().replace(/"/g,'""')}"`).join(",")).join("\n");
+    const blob = new Blob([csv], {type:"text/csv;charset=utf-8;"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `KY日報_${form.date}.csv`;
+    a.click();
+  };
+
+  const shareText = () => {
+    const filled = form.risks.filter(r => r.factor.trim()||r.action.trim());
+    const lines = [
+      `【KY日報】${form.date}`,
+      `工事名: ${form.projectName}`,
+      `リーダー: ${form.leaderName}`,
+      `作業内容: ${form.workContent}`,
+      `参加人数: ${form.participantsCount}名`,
+      "",
+      "■リスクアセスメント",
+      ...filled.map((r,i) => `${i+1}. 要因: ${r.factor}\n   対策: ${r.action}\n   評価: ${r.score}`),
+      "",
+      "■体調確認",
+      ...form.workers.filter(w=>w.name).map(w=>`${w.name}: ${w.condition}`)
+    ].join("\n");
+    if (navigator.share) {
+      navigator.share({title:"KY日報", text:lines});
+    } else {
+      navigator.clipboard.writeText(lines).then(() => alert("クリップボードにコピーしました"));
+    }
+  };
+
+  const filledCount = form.risks.filter(r => r.factor.trim()||r.action.trim()).length;
+
+  return (
+    <div className="app">
+      <div className="header">
+        <div className="header-title"><span>🛡️</span> KY日報入力</div>
+        <div className="header-btns">
+          <button className="icon-btn" onClick={() => setShowSettings(true)}>⚙️</button>
+          <button className="icon-btn" onClick={() => { if(window.confirm("初期化しますか？")) setForm(newForm()); }}>↺</button>
+          <button className="csv-btn" onClick={exportCSV}>📄 CSV</button>
+          <button className="csv-btn" style={{background:"#25d366"}} onClick={shareText}>📤 共有</button>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="field-group">
+          <label className="field-label">工事名</label>
+          <input list="site-list" className="input" value={form.projectName}
+            onChange={e => setForm({...form, projectName:e.target.value})} placeholder="工事名を選択または入力" />
+          <datalist id="site-list">{master.sites.map((s,i) => <option key={i} value={s} />)}</datalist>
+        </div>
+        <div className="grid-2">
+          <div className="field-group">
+            <label className="field-label">現場リーダー</label>
+            <input list="wl-main" className="input" value={form.leaderName}
+              onChange={e => setForm({...form, leaderName:e.target.value})} placeholder="名前" />
+          </div>
+          <div className="field-group">
+            <label className="field-label">実施日</label>
+            <input type="date" className="input" value={form.date}
+              onChange={e => setForm({...form, date:e.target.value})} />
+          </div>
+        </div>
+        <div className="field-group">
+          <label className="field-label">作業内容</label>
+          <textarea className="textarea" value={form.workContent}
+            onChange={e => setForm({...form, workContent:e.target.value})} placeholder="今日の作業予定..." />
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-title"><span>⚠️</span> リスクアセスメント</div>
+        {form.risks.map((r, idx) => {
+          return (
+            <div key={r.id} className="risk-card">
+              <div className="risk-header">
+                <span className="risk-num">項目 {idx+1}</span>
+                <select className="example-select"
+                  onChange={e => {
+                    const ex = master.examples[e.target.value];
+                    if (ex) updateRisk(r.id, {factor:ex.factor, action:ex.action, p:ex.p||"△", s:ex.s||"△"});
+                    e.target.value = "";
+                  }}>
+                  <option value="">📋 例文から選択</option>
+                  {master.examples.map((ex,i) => <option key={i} value={i}>{ex.label}</option>)}
+                </select>
+              </div>
+              <input className="risk-input" value={r.factor}
+                onChange={e => updateRisk(r.id, {factor:e.target.value})} placeholder="⚠️ 危険要因" />
+              <input className="risk-action-input" value={r.action}
+                onChange={e => updateRisk(r.id, {action:e.target.value})} placeholder="✅ 具体的対策" />
+              <div className="risk-footer">
+                <div className="risk-selector">
+                  <span>可能性</span>
+                  <select value={r.p} onChange={e => updateRisk(r.id, {p:e.target.value})}>
+                    {["○","△","×"].map(v => <option key={v}>{v}</option>)}
+                  </select>
+                </div>
+                <div className="risk-selector">
+                  <span>重大性</span>
+                  <select value={r.s} onChange={e => updateRisk(r.id, {s:e.target.value})}>
+                    {["○","△","×"].map(v => <option key={v}>{v}</option>)}
+                  </select>
+                </div>
+                <div className={`score-badge ${scoreClass(r.score)}`}>{r.score}</div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="card">
+        <div className="card-title"><span>👷</span> 作業員名簿・体調確認</div>
+        {form.workers.map((w,i) => (
+          <div key={i} className="worker-item">
+            <span className="worker-num">{i+1}</span>
+            <input list="wl" className="worker-input" value={w.name}
+              onChange={e => updateWorker(i,"name",e.target.value)} placeholder="氏名を選択" />
+            <div className="cond-btns">
+              {[["○","good"],["△","mid"],["×","bad"]].map(([c,cls]) => (
+                <button key={c} className={`cond-btn ${w.condition===c?"active-"+cls:""}`}
+                  onClick={() => updateWorker(i,"condition",c)}>{c}</button>
+              ))}
+            </div>
+          </div>
+        ))}
+        <datalist id="wl">{master.workers.map((w,i) => <option key={i} value={w} />)}</datalist>
+        <datalist id="wl-main">{master.workers.map((w,i) => <option key={i} value={w} />)}</datalist>
+      </div>
+
+      <p className="footer-info">参加者数: {form.participantsCount} 名 ｜ 自動保存中</p>
+
+      {showSettings && (
+        <div className="modal-overlay" onClick={e => { if(e.target.className==="modal-overlay") setShowSettings(false); }}>
+          <div className="modal-sheet">
+            <div className="modal-handle" />
+            <div className="modal-header">
+              <span className="modal-title">⚙️ マスター設定</span>
+              <button className="modal-close" onClick={() => setShowSettings(false)}>✕</button>
+            </div>
+            <div className="modal-body">
+              <div className="modal-section-title">🏗️ 登録工事名</div>
+              {master.sites.map((site,i) => (
+                <div key={i} className="modal-row">
+                  <input className="modal-input" style={{margin:0,flex:1}} value={site}
+                    onChange={e => { const n=[...master.sites]; n[i]=e.target.value; setMaster({...master,sites:n}); }} />
+                  <button className="modal-del-btn"
+                    onClick={() => setMaster({...master,sites:master.sites.filter((_,j)=>j!==i)})}>🗑</button>
+                </div>
+              ))}
+              <button className="modal-add-btn" style={{color:"var(--blue)"}}
+                onClick={() => setMaster({...master,sites:[...master.sites,""]})}>＋ 工事名を追加</button>
+
+              <div className="modal-section-title">👷 登録作業員</div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"6px"}}>
+                {master.workers.map((name,i) => (
+                  <div key={i} className="modal-row" style={{margin:0}}>
+                    <input className="modal-input" style={{margin:0,flex:1}} value={name}
+                      onChange={e => { const n=[...master.workers]; n[i]=e.target.value; setMaster({...master,workers:n}); }} />
+                    <button className="modal-del-btn"
+                      onClick={() => setMaster({...master,workers:master.workers.filter((_,j)=>j!==i)})}>🗑</button>
+                  </div>
+                ))}
+              </div>
+              <button className="modal-add-btn" style={{color:"var(--green)",marginTop:"8px"}}
+                onClick={() => setMaster({...master,workers:[...master.workers,""]})}>＋ 作業員を追加</button>
+
+              <div className="modal-section-title">📋 例文（リスク項目）</div>
+              {master.examples.map((ex,i) => (
+                <div key={i} className="modal-example-card">
+                  <button className="modal-del-btn" style={{position:"absolute",top:8,right:8}}
+                    onClick={() => setMaster({...master,examples:master.examples.filter((_,j)=>j!==i)})}>🗑</button>
+                  <input className="modal-input" style={{fontWeight:700,marginBottom:6}} placeholder="ラベル" value={ex.label}
+                    onChange={e => { const n=[...master.examples]; n[i]={...n[i],label:e.target.value}; setMaster({...master,examples:n}); }} />
+                  <input className="modal-input" placeholder="危険要因" value={ex.factor}
+                    onChange={e => { const n=[...master.examples]; n[i]={...n[i],factor:e.target.value}; setMaster({...master,examples:n}); }} />
+                  <input className="modal-input" placeholder="対策" value={ex.action}
+                    onChange={e => { const n=[...master.examples]; n[i]={...n[i],action:e.target.value}; setMaster({...master,examples:n}); }} />
+                </div>
+              ))}
+              <button className="modal-add-btn" style={{color:"var(--amber)"}}
+                onClick={() => setMaster({...master,examples:[...master.examples,{label:"",factor:"",action:"",p:"△",s:"△"}]})}>＋ 例文を追加</button>
+            </div>
+            <button className="modal-save-btn" onClick={() => setShowSettings(false)}>✅ 設定を閉じる</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.render(<App />, document.getElementById("root"));
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js");
+}
+</script>
+</body>
+</html>
